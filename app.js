@@ -349,7 +349,7 @@
 
   async function runAI(request, file) {
     const keys = savedKeys();
-    if (!keys.length) return say('Paste your API key in the box above and press Save key.');
+    if (!keys.length) return say('The AI helper is off. No API key is set in config.js.');
     if (!request && !file) return say('Type a request or choose a photo.');
     if (file && file.size > 4 * 1024 * 1024) return say('That photo is over 4 MB. Use a smaller one.');
     const target = current;
@@ -397,41 +397,8 @@
     say(safe ? 'Undone.' : 'You edited the sheet after that change, so it was not undone.');
   }
 
-  const savedKeys = () => AI.parseKeys(read(STORE + '.key'));
-
-  function storeKeys(keys) {
-    if (!write(STORE + '.key', keys.join('\n'))) return say('This browser would not save the key. Turn off private mode.');
-    render();
-  }
-
-  function keyCard() {
-    const keys = savedKeys();
-    const input = el('input', { type: 'password', id: 'apiKey', placeholder: 'Paste your API key here', autocomplete: 'off' });
-    const add = () => {
-      const fresh = AI.parseKeys(input.value);
-      if (!fresh.length) return say('Paste a key first.');
-      storeKeys([...new Set([...keys, ...fresh])]);
-      say('Key saved. Press Test to check it.');
-    };
-    input.addEventListener('keydown', (event) => { if (event.key === 'Enter') add(); });
-
-    const list = keys.map((key, i) => {
-      const result = el('small', { className: 'state', role: 'status' });
-      return el('li', { className: 'send' },
-        el('div', {}, el('b', { textContent: `Key ${i + 1}: ••••${key.slice(-4)}` }), result),
-        el('div', { className: 'keybuttons' },
-          button('Test', async () => { result.textContent = 'Testing…'; result.textContent = await AI.testKey(key); }),
-          button('Remove', () => storeKeys(keys.filter((k) => k !== key)), 'danger')));
-    });
-
-    return card('API key',
-      el('label', {}, el('span', { textContent: 'Gemini API key' }), input),
-      el('div', { className: 'actions' }, button('Save key', add, 'primary')),
-      list.length > 0 && el('ul', { className: 'sendlist' }, ...list),
-      el('p', { className: 'hint' }, 'Get a free key at ',
-        el('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener', textContent: 'Google AI Studio' }),
-        '. Keys stay in this browser and are sent only to Google. You can save more than one; the next is used if one fails. On the free tier Google may use what you send, so leave out confidential story details.'));
-  }
+  // The key is read from config.js only.
+  const savedKeys = () => AI.parseKeys(window.GEMINI_API_KEY);
 
   function aiTab() {
     const box = el('textarea', { rows: 4, placeholder: 'Paste a WhatsApp schedule, or ask: move scene 12 to 9 AM' });
@@ -440,7 +407,7 @@
     send.disabled = chat.some((m) => m.busy);
     const ideas = ['Check this schedule for problems', 'Add lunch at 1 PM and pack-up at 6 PM', 'ഇന്നത്തെ ഷെഡ്യൂൾ ചുരുക്കി പറയൂ'];
     return [
-      keyCard(),
+      !savedKeys().length && el('p', { className: 'banner', textContent: 'The AI helper is off. No API key is set in config.js.' }),
       card('AI helper',
         el('div', { className: 'chips' }, ...ideas.map((i) => button(i, () => { box.value = i; box.focus(); }))),
         ...chat.map((m) => el('p', { className: 'msg ' + (m.who === 'You' ? 'you' : 'ai'), textContent: m.text })),
