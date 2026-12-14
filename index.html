@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17161a">
+  <title>Call Sheet</title>
+  <meta name="description" content="Call sheets for film shoots, in English and Malayalam. Works offline.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar no-print">
+    <strong>🎬 Call Sheet</strong>
+    <button id="lang" type="button">മലയാളം</button>
+  </header>
+  <div id="editorNav" class="wrap no-print">
+    <div class="days">
+      <select id="daySelect" aria-label="Shoot day"></select>
+      <button type="button" id="addDay">+ Next day</button>
+      <button type="button" id="deleteDay" class="danger" aria-label="Delete this day">✕</button>
+    </div>
+    <nav class="tabs">
+      <button type="button" data-tab="day">Day</button>
+      <button type="button" data-tab="scenes">Scenes</button>
+      <button type="button" data-tab="people">People</button>
+      <button type="button" data-tab="ai">✨ AI</button>
+      <button type="button" data-tab="sheet">Sheet &amp; send</button>
+    </nav>
+  </div>
+  <div class="wrap columns">
+    <main>
+      <p id="banner" class="banner no-print" hidden></p>
+      <div id="view"></div>
+      <p id="status" class="hint no-print" role="status"></p>
+    </main>
+    <aside id="side" class="no-print" aria-label="Live preview"></aside>
+  </div>
+  <script src="core.js"></script>
+  <script src="model.js"></script>
+  <script src="ai.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
