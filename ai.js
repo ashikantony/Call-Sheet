@@ -4,7 +4,7 @@
   const M = typeof module !== 'undefined' ? require('./model.js') : root.Model;
 
   // Tried in order; the next one is used if a model is missing or busy.
-  const MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'];
+  const MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
   const RULES = `You help an assistant director on a Malayalam film shoot keep a call sheet.
 You get the current sheet as JSON and a request. The request may be in English, Malayalam or Manglish, or be a photo of a schedule.

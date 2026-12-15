@@ -13,29 +13,6 @@
     ml: { title: 'കോൾ ഷീറ്റ്', day: 'ദിവസം', call: 'ജനറൽ കോൾ', wrap: 'പാക്കപ്പ്', location: 'ലൊക്കേഷൻ', hospital: 'അടുത്തുള്ള ആശുപത്രി', notes: 'കുറിപ്പുകൾ', schedule: 'ഷെഡ്യൂൾ', cast: 'അഭിനേതാക്കൾ', crew: 'ക്രൂ', scene: 'സീൻ', next: 'അടുത്ത ദിവസം', map: 'മാപ്പ് തുറക്കുക', none: 'ഒന്നും ചേർത്തിട്ടില്ല', who: 'നിങ്ങൾ ആരാണ്?', everyone: 'എല്ലാം കാണിക്കുക', myCall: 'നിങ്ങളുടെ കോൾ', myScenes: 'നിങ്ങളുടെ സീനുകൾ', noScenes: 'നിങ്ങൾക്ക് സീനുകൾ ചേർത്തിട്ടില്ല', up: 'അടുത്തത്', INT: 'അകം', EXT: 'പുറം', DAY: 'പകൽ', NIGHT: 'രാത്രി' },
   };
 
-  const SAMPLE = {
-    title: 'മഴയത്ത് (sample)',
-    days: [{
-      day: '4', date: '2026-12-18', location: 'Fort Kochi', call: '06:00', wrap: '18:30',
-      hospital: 'Add the nearest hospital and its number', notes: 'Carry rain covers.',
-      cast: [
-        { id: 'anu', name: 'Anu Mathew', role: 'Meera', time: '05:30' },
-        { id: 'rahul', name: 'Rahul Nair', role: 'Sunny', time: '06:30' },
-        { id: 'babu', name: 'Babu K.', role: 'Tea shop owner', time: '07:15' },
-      ],
-      scenes: [
-        { no: '12', time: '07:30', set: 'INT', when: 'DAY', desc: 'ചായക്കട: മീരയും സണ്ണിയും ആദ്യം കാണുന്നു', cast: ['anu', 'rahul', 'babu'] },
-        { no: '15A', time: '10:45', set: 'EXT', when: 'DAY', desc: 'Church road walk and talk', cast: ['anu', 'rahul'] },
-        { no: '21', time: '17:00', set: 'EXT', when: 'DAY', desc: 'Boat jetty: Meera waits for the last ferry', cast: ['anu'] },
-      ],
-      crew: [
-        { dept: 'Camera', name: 'Vineeth', time: '05:45' },
-        { dept: 'Make-up', name: 'Shaji', time: '05:00' },
-      ],
-      breaks: [{ label: 'Breakfast', time: '08:30' }, { label: 'Lunch', time: '13:00' }],
-    }],
-  };
-
   // Each editor field: [key, label, input type]
   const FIELDS = {
     cast: [['name', 'Name', 'text'], ['role', 'Character', 'text'], ['time', 'Call time', 'time'], ['phone', 'Phone', 'tel']],
@@ -158,7 +135,6 @@
         el('div', { className: 'actions' },
           button('Download backup', () => download('call-sheet-backup.json', JSON.stringify(project), 'application/json')),
           button('Restore backup', restore),
-          button('Load sample', () => replaceProject(SAMPLE, 'Replace everything with the sample?')),
           button('Clear all', () => replaceProject(null, 'Delete all days?'), 'danger'))),
     ];
   }
@@ -349,7 +325,7 @@
 
   async function runAI(request, file) {
     const keys = savedKeys();
-    if (!keys.length) return say('The AI helper is off. No API key is set in config.js.');
+    if (!keys.length) return say('No API key is set in config.js.');
     if (!request && !file) return say('Type a request or choose a photo.');
     if (file && file.size > 4 * 1024 * 1024) return say('That photo is over 4 MB. Use a smaller one.');
     const target = current;
@@ -401,25 +377,28 @@
   const savedKeys = () => AI.parseKeys(window.GEMINI_API_KEY);
 
   function aiTab() {
-    const box = el('textarea', { rows: 4, placeholder: 'Paste a WhatsApp schedule, or ask: move scene 12 to 9 AM' });
-    const photo = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-    const send = button('Ask AI', () => runAI(box.value.trim(), photo.files[0]), 'primary');
-    send.disabled = chat.some((m) => m.busy);
-    const ideas = ['Check this schedule for problems', 'Add lunch at 1 PM and pack-up at 6 PM', 'ഇന്നത്തെ ഷെഡ്യൂൾ ചുരുക്കി പറയൂ'];
-    return [
-      !savedKeys().length && el('p', { className: 'banner', textContent: 'The AI helper is off. No API key is set in config.js.' }),
-      card('AI helper',
-        el('div', { className: 'chips' }, ...ideas.map((i) => button(i, () => { box.value = i; box.focus(); }))),
-        ...chat.map((m) => el('p', { className: 'msg ' + (m.who === 'You' ? 'you' : 'ai'), textContent: m.text })),
-        pending && el('div', { className: 'proposal' },
-          el('h3', { textContent: 'Suggested changes (nothing is changed yet)' }),
-          el('ul', {}, ...pending.changes.map((c) => el('li', { textContent: c }))),
-          el('div', { className: 'actions' }, button('Apply', applyPending, 'primary'), button('Discard', () => { pending = null; render(); }))),
-        undo && !pending && button('Undo last AI change', undoAI),
-        box,
-        el('label', {}, el('span', { textContent: 'Or a photo of a written schedule' }), photo),
-        send),
-    ];
+    const busy = chat.some((m) => m.busy);
+    const box = el('textarea', { rows: 2, placeholder: 'Type a message…', ariaLabel: 'Message' });
+    const photo = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true });
+    const attach = button('📷', () => photo.click());
+    attach.ariaLabel = 'Add a photo of a schedule';
+    photo.addEventListener('change', () => { attach.textContent = photo.files[0] ? '📷 ✓' : '📷'; });
+    const submit = () => { if (!busy) runAI(box.value.trim(), photo.files[0]); };
+    const send = button('Send', submit, 'primary');
+    send.disabled = busy;
+    box.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
+    });
+    const log = el('div', { className: 'log' },
+      !chat.length && el('p', { className: 'hint', textContent: 'Ask about your call sheet, or paste a schedule.' }),
+      ...chat.map((m) => el('p', { className: 'msg ' + (m.who === 'You' ? 'you' : 'ai'), textContent: m.text })),
+      pending && el('div', { className: 'proposal' },
+        el('h3', { textContent: 'Suggested changes (nothing is changed yet)' }),
+        el('ul', {}, ...pending.changes.map((c) => el('li', { textContent: c }))),
+        el('div', { className: 'actions' }, button('Apply', applyPending, 'primary'), button('Discard', () => { pending = null; render(); }))),
+      undo && !pending && button('Undo last AI change', undoAI));
+    requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+    return [el('div', { className: 'card chat' }, log, el('div', { className: 'composer' }, attach, photo, box, send))];
   }
 
   function download(name, text, type) {

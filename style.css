@@ -93,3 +93,7 @@ a.wa { background: #1f7a4d; color: #fff; }
   body.split #side #preview { font-size: 15px; }
 }
 .keybuttons { display: flex; gap: 6px; }
+.chat { display: flex; flex-direction: column; height: calc(100dvh - 230px); min-height: 360px; }
+.log { flex: 1; overflow-y: auto; overflow-wrap: anywhere; }
+.composer { display: flex; gap: 6px; align-items: flex-end; padding-top: 10px; border-top: 1px solid var(--line); }
+.composer textarea { flex: 1; resize: none; }
